@@ -1,0 +1,14 @@
+node_modules/
+.npm-cache/
+dist/
+target/
+.tauri/
+*.log
+*.tmp
+*.docx
+*.doc
+*.pdf
+.env*
+playwright-report/
+test-results/
+*.tsbuildinfo

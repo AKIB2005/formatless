@@ -1,0 +1,29 @@
+# Formatless design system
+
+## Direction
+
+Formatless is a quiet conversion bench: graphite workspace surfaces, warm paper signals for documents, and electric lime only for trust and action. The central drop zone is the signature moment; navigation and settings remain deliberately restrained.
+
+## Tokens
+
+- Graphite: `#101210` background, `#171A17` panels, `#2A302A` dividers.
+- Text: `#E7E9E4` primary, `#9CA39B` secondary, `#697168` tertiary.
+- Lime: `#C6F56A` action/trust accent, `#16200D` lime ink.
+- Paper: `#F1EEE5` document surface, `#22261F` document ink.
+- Shape: squared document surfaces, 8px control corners, no decorative glass or gradients.
+
+## Type
+
+The UI uses the Windows system sans stack for offline reliability and fast startup. The display italic uses the local Georgia serif fallback to create a paper/editorial contrast without external font requests.
+
+## Icon system
+
+`src/icons.tsx` contains the Formatless geometric line icon set: the mark, document types, conversion arrow, privacy shield and utility controls. Icons use a consistent 1.7px stroke and are drawn in code so the runtime has no icon CDN dependency.
+
+## Motion
+
+Motion answers user actions: the drop zone responds to drag entry, selected documents transition into a format row, and the Word-to-PDF state uses two document sheets with indeterminate progress. All continuous motion is short and interruptible; reduced motion collapses transitions and animation.
+
+## Accessibility
+
+Focus rings are lime and visible, primary actions use plain-language labels, errors use `role=alert`, status uses `role=status`, and mobile layouts collapse the sidebar into an icon rail.
