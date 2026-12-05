@@ -1,0 +1,24 @@
+﻿export const extension = (name: string) => name.toLowerCase().match(/\.([^.]+)$/)?.[1] ?? '';
+export const images = ['jpg', 'jpeg', 'png'];
+type Field = { key: string; label: string; options?: string[]; initial: string; min?: number; max?: number };
+const choice = (key: string, label: string, options: string[]): Field => ({ key, label, options, initial: options[0] });
+const number = (key: string, label: string, initial: number, min: number, max: number): Field => ({ key, label, initial: String(initial), min, max });
+const pages: Field = { key: 'page', label: 'Page (blank for all)', initial: '', min: 1 };
+const paper = choice('pageSize', 'Page size', ['A4', 'Letter']);
+const margin = number('margin', 'Margin (pt)', 36, 0, 144);
+type Route = { inputs: string[]; output: string; engine: 'worker' | 'office'; fields: Field[]; note?: string };
+export const routes: Route[] = [
+  { inputs: ['doc', 'docx', 'odt', 'rtf', 'xls', 'xlsx', 'ods', 'ppt', 'pptx', 'odp'], output: 'pdf', engine: 'office', fields: [] },
+  { inputs: ['doc'], output: 'docx', engine: 'office', fields: [] },
+  ...['docx', 'txt', 'png', 'jpg'].map(output => ({
+    inputs: ['pdf'], output, engine: 'worker' as const,
+    fields: [pages, ...(['jpg','png'].includes(output) ? [number('dpi', 'Resolution (DPI)', 144, 72, 300)] : []), ...(output === 'jpg' ? [number('quality', 'JPEG quality (%)', 90, 10, 100)] : [])],
+    note: output === 'docx' ? 'Best-effort reconstruction of selectable text. Layout may change; scanned pages require OCR, which is not included.' : output === 'txt' ? 'Extracts selectable text. Scanned pages require OCR.' : 'Multiple pages are saved together as a ZIP.'
+  })),
+  { inputs: images, output: 'pdf', engine: 'worker', fields: [paper, margin] },
+  { inputs: ['txt','html','htm'], output: 'pdf', engine: 'worker', fields: [paper, margin, number('fontSize','Font size (pt)',12,8,36)] }
+];
+export const accepted = [...new Set(routes.flatMap(route => route.inputs))];
+export const compatible = (name: string) => routes.filter(route => route.inputs.includes(extension(name)));
+
+

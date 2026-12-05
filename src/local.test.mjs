@@ -1,0 +1,92 @@
+import { afterAll, beforeAll, expect, it } from 'vitest'
+import { build, preview } from 'vite'
+import { chromium } from '@playwright/test'
+import { mkdtemp, writeFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { unzipSync, strFromU8 } from 'fflate'
+import { PDFDocument } from 'pdf-lib'
+
+let dir, server, browser, page
+beforeAll(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'formatless-test-'))
+  await build({ configFile: false, logLevel: 'error', build: {
+    outDir: dir, rollupOptions: { input: resolve('src/local.ts'), preserveEntrySignatures: 'strict',
+      output: { entryFileNames: 'client.js' } },
+  } })
+  await writeFile(join(dir, 'index.html'), '<!doctype html><title>Offline conversion test</title>')
+  server = await preview({ configFile: false, build: { outDir: dir }, preview: { host: '127.0.0.1', port: 0 } })
+  browser = await chromium.launch({ executablePath: process.env.LOCAL_CHROMIUM_PATH })
+  page = await browser.newPage()
+  const origin = 'http://127.0.0.1:' + server.httpServer.address().port
+  await page.context().route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort())
+  await page.goto(origin)
+}, 60000)
+afterAll(async () => {
+  await browser?.close()
+  if (server) await new Promise(resolve => server.httpServer.close(resolve))
+  if (dir) await rm(dir, { recursive: true, force: true })
+})
+
+it('converts text and inert HTML to PDF, then extracts real TXT and DOCX content', async () => {
+  const result = await page.evaluate(async () => {
+    const { convertLocal } = await import('/client.js')
+    const convert = (file, out) => convertLocal([file], out, {}, new AbortController().signal)
+    const output = []
+    for (const [name, content] of [['a.txt', 'Hello & local'], ['a.html', '<script>bad()</script><p>Hello &amp; local</p>']]) {
+      const pdf = new File([await convert(new File([content], name), 'pdf')], 'a.pdf')
+      output.push({ text: await (await convert(pdf, 'txt')).text(),
+        docx: Array.from(new Uint8Array(await (await convert(pdf, 'docx')).arrayBuffer())) })
+    }
+    return output
+  })
+  for (const item of result) {
+    expect(item.text.trim()).toBe('Hello & local')
+    expect(strFromU8(unzipSync(Uint8Array.from(item.docx))['word/document.xml'])).toContain('Hello &amp; local')
+  }
+})
+
+it('embeds ordered images and rasterizes selected or all pages', async () => {
+  const result = await page.evaluate(async () => {
+    const { convertLocal } = await import('/client.js')
+    const convert = (files, out, settings = {}) => convertLocal(files, out, settings, new AbortController().signal)
+    const canvas = new OffscreenCanvas(20, 20)
+    const ctx = canvas.getContext('2d')
+    const files = []
+    for (const [color, type, name] of [['red','image/png','a.png'], ['blue','image/jpeg','b.jpg']]) {
+      ctx.fillStyle = color
+      ctx.fillRect(0, 0, 20, 20)
+      files.push(new File([await canvas.convertToBlob({ type })], name))
+    }
+    const pdf = new File([await convert(files, 'pdf', { pageSize: 'Letter' })], 'images.pdf')
+    const jpg = await convert([pdf], 'jpg', { page: 2, dpi: 72 })
+    const bitmap = await createImageBitmap(jpg)
+    ctx.drawImage(bitmap, 0, 0, 20, 20)
+    return { color: [...ctx.getImageData(10, 10, 1, 1).data], width: bitmap.width, type: jpg.type,
+      pdf: [...new Uint8Array(await pdf.arrayBuffer())],
+      zip: [...new Uint8Array(await (await convert([pdf], 'png', { dpi: 36 })).arrayBuffer())] }
+  })
+  expect(result.color[2]).toBeGreaterThan(240)
+  expect(result.color[0]).toBeLessThan(12)
+  expect(result.width).toBe(612)
+  expect(result.type).toBe('image/jpeg')
+  expect((await PDFDocument.load(Uint8Array.from(result.pdf))).getPageCount()).toBe(2)
+  const archive = unzipSync(Uint8Array.from(result.zip))
+  expect(Object.keys(archive)).toEqual(['page-001.png', 'page-002.png'])
+  expect([...archive['page-001.png'].slice(0, 4)]).toEqual([137, 80, 78, 71])
+})
+
+it('rejects an excessive batch and cancels an in-flight job', async () => {
+  const errors = await page.evaluate(async () => {
+    const { convertLocal } = await import('/client.js')
+    const controller = new AbortController()
+    const files = [new File(['example'], 'example.txt')]
+    const invalid = await convertLocal(Array(65).fill(files[0]), 'pdf', {}, controller.signal).catch(e => e.message)
+    const pending = convertLocal(files, 'pdf', {}, controller.signal)
+    controller.abort()
+    return [invalid, await pending.catch(e => e.name)]
+  })
+  expect(errors[0]).toMatch(/64 files/)
+  expect(errors[1]).toBe('AbortError')
+})
+

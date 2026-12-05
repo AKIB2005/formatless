@@ -12,3 +12,22 @@
 :root[data-motion='reduced'] *, :root[data-motion='reduced'] *::before, :root[data-motion='reduced'] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
 @media (max-width: 760px) { .sidebar { width: 64px; flex-basis: 64px; padding: 22px 8px; align-items: center; } .brand { padding: 0 0 38px; } .brand > span, .side-section-label, .nav-item:not(.active)::after, .nav-item:not(.active) span, .privacy-note, .version { display: none; } .nav-item { justify-content: center; padding: 11px 0; } .topbar { padding: 0 22px; } .engine-chip { display: none; } .workspace-view, .settings-view { padding: 48px 22px 30px; } .workspace-heading { margin-bottom: 32px; } .heading-mark { padding-right: 0; } .heading-mark svg { width: 48px; } .drop-zone { min-height: 330px; } .tools-row { flex-direction: column; gap: 13px; } }
 @media (max-width: 480px) { .workspace-heading { align-items: flex-start; } .heading-mark { display: none; } h1 { font-size: 44px; } .workspace-footer, .setting-row { align-items: flex-start; flex-direction: column; gap: 12px; padding: 18px 0; } .setting-row { min-height: 0; } .setting-row > button, .setting-row > .segmented, .setting-row > .unavailable-badge { align-self: flex-start; } .privacy-panel { padding: 18px; } }
+.studio-zone {color:var(--text)}
+.studio-form {width:min(100%,610px);display:grid;gap:20px}
+.studio-form .selected-file {width:100%;max-width:none}
+.studio-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:14px}
+.studio-fields label {display:grid;gap:7px;color:var(--muted);font-size:12px}
+.studio-fields input,.studio-fields select,.studio-preview select,.preview-toolbar button,.image-order button,.secondary {border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--text);font:inherit;padding:8px 10px;min-width:0}
+.studio-fields select:focus-visible,summary:focus-visible {outline:2px solid var(--lime);outline-offset:2px}
+.studio-form .primary-button {justify-self:start}
+.primary-button:disabled,button:disabled {opacity:.55;cursor:not-allowed}
+.studio-preview {min-width:0;display:grid;gap:10px;color:var(--muted)}
+.preview-frame {max-height:350px;overflow:auto;text-align:center;background:var(--bg)}
+.preview-frame img {display:block;margin:auto}.preview-frame.page img {max-width:100%;max-height:320px}.preview-frame.width img {width:100%}
+.preview-frame pre {margin:0;padding:15px;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text)}
+.formats {font-size:11px;color:var(--muted);text-align:center;margin-top:10px;line-height:1.7}.formats summary {cursor:pointer}
+.result-name {overflow-wrap:anywhere;text-align:center}.result-actions,.secondary {margin:20px 0}.result-actions a {text-decoration:none}
+.image-order {margin:0;padding:0;display:grid;gap:5px;max-height:190px;overflow:auto}.image-order li {display:flex;gap:4px}.image-order button {font-size:12px;cursor:pointer}.image-order button:first-child {flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.image-order [aria-pressed=true] {border-color:var(--lime)}
+.motion-ppt .sheet-word,.motion-pptx .sheet-word,.motion-odp .sheet-word {height:45px;width:70px}.motion-png .sheet-word,.motion-jpg .sheet-word,.motion-webp .sheet-word {box-shadow:-4px 4px var(--line),-8px 8px var(--bg)}.motion-xlsx .sheet-word,.motion-xls .sheet-word,.motion-ods .sheet-word {background-image:repeating-linear-gradient(0deg,transparent 0 9px,var(--line) 9px 10px)}
+body {color:var(--text)} .nav-item svg {flex-shrink:0}
+@media(max-width:760px){.sidebar .nav-item {font-size:0}.sidebar nav {width:100%}.studio-zone {padding:18px}}

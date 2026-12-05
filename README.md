@@ -1,42 +1,41 @@
 # formatless.
 
-**Beyond file formats.** A privacy-first Windows desktop document conversion app. Files stay on the device.
+**Beyond file formats.** A local conversion studio for Windows. The browser workspace can also perform the worker-based conversions below without Tauri or LibreOffice.
 
-## Phase 1
+| Input | Output | Engine and fidelity |
+| --- | --- | --- |
+| PDF with selectable text | TXT, DOCX | Bundled PDFium extracts text. DOCX reconstructs paragraphs and page breaks, not columns, tables, images, styles or reading order. No OCR. |
+| PDF | PNG, JPG | Local PDFium rasterization. One page produces an image; multiple pages produce a ZIP of numbered images. |
+| JPG, PNG, WebP, ordered image selection | PDF | Local PDF generation, one image per page. Raster content stays raster. |
+| TXT, HTML | PDF | Local typesetting. HTML is converted as text; external resources, scripts, CSS and linked images are not rendered. |
+| DOCX, DOC, XLSX, XLS, PPTX, PPT, ODT, ODS, ODP | PDF | Desktop LibreOffice route, subject to native availability and security checks. Fonts, page breaks, print areas and spreadsheet pagination can differ from Microsoft Office. |
+| DOC | DOCX | Desktop LibreOffice migration, subject to the same checks. Legacy Office documents are not safe to process merely because their extension matches. |
 
-The current foundation includes:
+Availability in the running application takes precedence over this route matrix. The browser does not emulate Office conversion or invoke an online fallback. See the [privacy model](docs/PRIVACY.md) for the native boundary and limitations.
 
-- React + TypeScript + Vite interface with a dark graphite and warm light theme.
-- Tauri 2 + Rust native boundary for local engine detection and DOCX/DOC/ODT/RTF → PDF conversion.
-- Custom SVG icon system, drag-and-drop workspace, conversion state animation and reduced-motion support.
-- Privacy documentation, restricted Tauri capabilities and per-job temporary workspace design.
+## Setup and launch
 
-The frontend preview is honest when LibreOffice is unavailable; it never silently falls back to an online service.
-
-## Run the frontend
-
-```powershell
-npm install
-npm run dev
-```
-
-## Run the Windows desktop app
-
-Install Node.js, Rust/Cargo with the MSVC toolchain, Microsoft WebView2 and LibreOffice. Then:
+From this repository in Windows PowerShell:
 
 ```powershell
-npm install
-npm run tauri:dev
+npm.cmd ci
+npm.cmd run dev
 ```
 
-LibreOffice should be installed at one of the standard Windows paths detected by `src-tauri/src/conversion.rs`. The app preserves the original and writes only to an explicit output path.
+Open the loopback address printed by Vite. For a production preview use `npm.cmd run build` followed by `npm.cmd run preview`. Conversion libraries and the PDF renderer's WebAssembly binary are served from the build itself. Installing dependencies initially requires network access or a populated package cache; converting does not require an internet service.
 
-## Verification
+For desktop development install the MSVC **Desktop development with C++** workload, a Windows SDK, the stable Rust MSVC toolchain and WebView2. LibreOffice is a separate local executable, not part of the frontend bundle. From a fresh terminal run:
 
 ```powershell
-npm run build
-npm test
-npm run tauri:build
+npm.cmd run tauri:dev
+# Build the installer:
+npm.cmd run tauri:build
 ```
 
-See [DESIGN.md](./DESIGN.md), [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md), [docs/PRIVACY.md](./docs/PRIVACY.md), and [docs/ROADMAP.md](./docs/ROADMAP.md) for the implementation boundaries and remaining prerequisites.
+Air-gapped builds require staging the npm cache, Cargo crates, toolchains and packaging tools in advance. A browser preview is not a Windows installer or a test of native process isolation.
+
+## Distribution
+
+The JavaScript PDFium wrapper, pdf-lib, htmlparser2, image-size and fflate packages use MIT licenses. PDFium includes separate upstream and third-party notices. The Vite build collects license texts from bundled modules, including the PDFium package's third-party notices. Keep these files with redistributed builds. Tauri has MIT/Apache-2.0 licensing; separately installed LibreOffice is not relicensed by this application. Review native/transitive notices before publishing an installer. No final project distribution license is selected here.
+
+[Architecture](docs/ARCHITECTURE.md) · [Design](DESIGN.md) · [Roadmap](docs/ROADMAP.md)

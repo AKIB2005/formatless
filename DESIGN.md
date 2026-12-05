@@ -26,4 +26,6 @@ Motion answers user actions: the drop zone responds to drag entry, selected docu
 
 ## Accessibility
 
+The conversion studio keeps selection, output choice, route-specific controls and the result in the existing work area. Previewing is a separate action: the PDF proof shows one page at a time, with fit-page, fit-width and zoom options. Recently rendered pages double as thumbnail navigation without a long strip of eager renders. A PDF preview is a bitmap, not an interactive PDF viewer.
+
 Focus rings are lime and visible, primary actions use plain-language labels, errors use `role=alert`, status uses `role=status`, and mobile layouts collapse the sidebar into an icon rail.

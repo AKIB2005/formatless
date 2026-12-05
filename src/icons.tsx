@@ -18,3 +18,12 @@ export const X = (p: IconProps) => icon(<><path d="m6 6 12 12M18 6 6 18"/></>, p
 export const Check = (p: IconProps) => icon(<path d="m5 12 4.5 4.5L19 7"/>, p);
 export const ChevronDown = (p: IconProps) => icon(<path d="m6 9 6 6 6-6"/>, p);
 export const Sliders = (p: IconProps) => icon(<><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="17" r="2" fill="currentColor" stroke="none"/></>, p);
+export const Eye = (p: IconProps) => icon(<><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></>, p);
+export const DocumentIcon = ({ format, ...p }: IconProps & {format: string}) => {
+  if (format === 'pdf') return <FilePdf {...p}/>;
+  const glyph = /^(xls|xlsx|ods)$/.test(format) ? <path d="M8 11h8v7H8z M8 14h8m-5-3v7"/> :
+    /^(ppt|pptx|odp)$/.test(format) ? <path d="M8 11h8v5H8z M12 16v2m-2 1 2-1 2 1"/> :
+    /^(png|webp|jpg|jpeg)$/.test(format) ? <><circle cx="10" cy="12" r="1"/><path d="m8 17 3-3 2 2 2-4 2 5"/></> :
+    /^(html|htm)$/.test(format) ? <path d="m10 12-2 2 2 2m4-4 2 2-2 2"/> : <path d="M8.5 11h7m-7 3h7m-7 3h4"/>;
+  return icon(<><path d="M5 3h9l5 5v13H5z M14 3v5h5"/>{glyph}</>,p);
+};
