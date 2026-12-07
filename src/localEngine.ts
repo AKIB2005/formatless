@@ -1,6 +1,6 @@
 import { PDFiumLibrary } from '@hyzyla/pdfium'
 import wasmUrl from '@hyzyla/pdfium/pdfium.wasm?url'
-import { PDFDocument, PageSizes, StandardFonts } from 'pdf-lib'
+import { PDFDocument, PageSizes, StandardFonts, pushGraphicsState, popGraphicsState, rectangle, clip, endPath } from 'pdf-lib'
 import { strToU8, zipSync } from 'fflate'
 import { Parser } from 'htmlparser2'
 import { imageSize } from 'image-size'
@@ -77,6 +77,7 @@ async function fromPdf(file: File, output: string, settings: Settings) {
           }
         } finally { page.close() }
       }
+      if (['txt','docx'].includes(output) && !pages.some(p => p.trim())) throw new Error('No selectable text was found. Scanned pages require OCR.')
       if (output === 'txt') return new Blob([pages.join('\n\f\n')], { type: 'text/plain;charset=utf-8' })
       if (output === 'docx') return docx(pages)
       return zip(images, 'application/zip')
@@ -108,51 +109,82 @@ async function toPdf(files: File[], settings: Settings) {
   const pdf = await PDFDocument.create()
   const pageSize = String(settings.pageSize ?? 'A4').toLowerCase()
   if (!['a4', 'letter'].includes(pageSize)) throw new Error('Unsupported PDF page size')
-  const [width, height] = pageSize === 'letter' ? PageSizes.Letter : PageSizes.A4
+  const [short, long] = pageSize === 'letter' ? PageSizes.Letter : PageSizes.A4
+  const [width,height] = settings.orientation === 'Landscape' ? [long,short] : [short,long]
   const margin = numberSetting(settings, 'margin', 36, 0, 144)
   const area = width - 2 * margin
   const fontSize = numberSetting(settings, 'fontSize', 12, 6, 48)
-  const font = await pdf.embedFont(StandardFonts.Helvetica)
+  const family = settings.font === 'Times' ? 'serif' : settings.font === 'Courier' ? 'monospace' : 'sans-serif'
+  const font = await pdf.embedFont(family === 'serif' ? StandardFonts.TimesRoman : family === 'monospace' ? StandardFonts.Courier : StandardFonts.Helvetica)
   let pixelTotal = 0
   for (const file of files) {
     const ext = extension(file)
-    if (['png', 'jpg', 'jpeg'].includes(ext)) {
+    if (['png', 'jpg', 'jpeg', 'webp'].includes(ext)) {
       const bytes = new Uint8Array(await file.arrayBuffer())
       const size = imageSize(bytes)
       checkPixels(size.width, size.height)
       pixelTotal += size.width * size.height
       if (pixelTotal > 32_000_000) throw new Error('Too many image pixels in one conversion')
-      if (!['png', 'jpg'].includes(size.type ?? '')) throw new Error('Expected a PNG or JPEG image')
-      const image = size.type === 'png' ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes)
-      const fit = image.scaleToFit(area, height - 2 * margin)
-      pdf.addPage([width, height]).drawImage(image, { ...fit, x: (width - fit.width) / 2, y: (height - fit.height) / 2 })
+      if (size.type !== (ext === 'jpeg' ? 'jpg' : ext)) throw new Error('Image contents do not match the filename.')
+      let encoded = bytes
+      if (ext === 'webp') {
+        const bitmap = await createImageBitmap(file)
+        try {
+          const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+          const ctx = canvas.getContext('2d')
+          if (!ctx) throw new Error('Image decoder is unavailable.')
+          ctx.drawImage(bitmap, 0, 0)
+          encoded = new Uint8Array(await (await canvas.convertToBlob({type:'image/png'})).arrayBuffer())
+        } finally { bitmap.close() }
+      }
+      const image = size.type === 'jpg' ? await pdf.embedJpg(encoded) : await pdf.embedPng(encoded)
+      const areaHeight = height - 2 * margin
+      const factor = (settings.placement === 'Fill' ? Math.max : Math.min)(area/image.width, areaHeight/image.height)
+      const fit = image.scale(factor)
+      const page = pdf.addPage([width,height])
+      page.pushOperators(pushGraphicsState(),rectangle(margin,margin,area,areaHeight),clip(),endPath())
+      page.drawImage(image, { ...fit, x: (width - fit.width) / 2, y: (height - fit.height) / 2 })
+      page.pushOperators(popGraphicsState())
       continue
     }
     if (!['txt', 'html', 'htm'].includes(ext) || files.length !== 1) throw new Error('Expected one text document or PNG/JPEG images')
     if (file.size > MiB) throw new Error('Text input exceeds 1 MiB')
-    const source = await file.text()
+    const source = new TextDecoder(String(settings.encoding || 'utf-8'), {fatal:true}).decode(await file.arrayBuffer())
     const content = ext === 'txt' ? source : htmlText(source)
     let page = pdf.addPage([width, height])
     let y = height - margin - fontSize
-    function line(value: string) {
+    const canvas = new OffscreenCanvas(Math.ceil(area*2), Math.ceil(fontSize*3))
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('Text rendering is unavailable.')
+    ctx.font = (fontSize*2) + 'px ' + family
+    const glyphs = new Set(font.getCharacterSet())
+    async function line(value: string) {
       if (y < margin) {
         if (pdf.getPageCount() >= maxPages) throw new Error('Document exceeds page limit')
         page = pdf.addPage([width, height])
         y = height - margin - fontSize
       }
-      page.drawText(value, { font, size: fontSize, x: margin, y })
+      if (Array.from(value).every(c => glyphs.has(c.codePointAt(0)!))) {
+        page.drawText(value, { font, size: fontSize, x: margin, y })
+      } else {
+        ctx!.clearRect(0,0,canvas.width,canvas.height)
+        ctx!.fillText(value,0,fontSize*2,area*2)
+        const png = await canvas.convertToBlob({type:'image/png'})
+        const image = await pdf.embedPng(await png.arrayBuffer())
+        page.drawImage(image,{x:margin,y:y+fontSize-canvas.height/2,width:area,height:canvas.height/2})
+      }
       y -= fontSize * 1.3
     }
     for (const paragraph of content.replace(/\r\n?/g, '\n').replaceAll('\t', '    ').split('\n')) {
       let current = ''
       let used = 0
       for (const char of paragraph) {
-        const advance = font.widthOfTextAtSize(char, fontSize)
-        if (used + advance > area) { line(current); current = ''; used = 0 }
+        const advance = glyphs.has(char.codePointAt(0)!) ? font.widthOfTextAtSize(char, fontSize) : ctx.measureText(char).width/2
+        if (used + advance > area) { await line(current); current = ''; used = 0 }
         current += char
         used += advance
       }
-      line(current)
+      await line(current)
     }
   }
   return new Blob([new Uint8Array(await pdf.save())], { type: 'application/pdf' })

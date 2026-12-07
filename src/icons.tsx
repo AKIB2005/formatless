@@ -1,10 +1,12 @@
 import type { SVGProps } from 'react';
+import logoSvg from '../public/formatless-logo.svg?raw';
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number };
 const icon = (body: React.ReactNode, props: IconProps) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" width={props.size ?? 20} height={props.size ?? 20} aria-hidden="true" {...props}>{body}</svg>
 );
-export const Mark = (p: IconProps) => icon(<><path d="M4 5.5 12 3l8 2.5v13L12 21l-8-2.5z"/><path d="m8 7.5 4-1.25 4 1.25v9L12 17.75 8 16.5z"/><path d="M12 6.25v11.5"/></>, p);
+const logoGeometry = logoSvg.slice(logoSvg.indexOf('<g '), logoSvg.indexOf('</g>') + 4);
+export const Mark = ({ size = 20, ...props }: IconProps) => <svg viewBox="0 0 650 670" width={size} height={size} aria-hidden="true" {...props} dangerouslySetInnerHTML={{ __html: logoGeometry }} />;
 export const ArrowUp = (p: IconProps) => icon(<><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></>, p);
 export const ArrowRight = (p: IconProps) => icon(<><path d="M4 12h15"/><path d="m13 6 6 6-6 6"/></>, p);
 export const Folder = (p: IconProps) => icon(<><path d="M3.5 6.5h6l1.8 2h9.2v9.2a1.8 1.8 0 0 1-1.8 1.8H5.3a1.8 1.8 0 0 1-1.8-1.8z"/><path d="M3.5 8.5h17"/></>, p);

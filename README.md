@@ -1,5 +1,7 @@
 # formatless.
 
+<img src="public/favicon.svg" alt="Formatless folded-ribbon logo" width="80" />
+
 **Beyond file formats.** A local conversion studio for Windows. The browser workspace can also perform the worker-based conversions below without Tauri or LibreOffice.
 
 | Input | Output | Engine and fidelity |
@@ -31,6 +33,8 @@ npm.cmd run tauri:dev
 # Build the installer:
 npm.cmd run tauri:build
 ```
+
+If a non-Microsoft `link.exe` (for example Git's) appears first on PATH, start the commands from the **x64 Native Tools Command Prompt for VS 2022**, or initialize the installed Build Tools environment with `VsDevCmd.bat -arch=x64 -host_arch=x64`. Verify `where link` lists the MSVC linker first.
 
 Air-gapped builds require staging the npm cache, Cargo crates, toolchains and packaging tools in advance. A browser preview is not a Windows installer or a test of native process isolation.
 

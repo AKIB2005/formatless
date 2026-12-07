@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest'
 import { build, preview } from 'vite'
 import { chromium } from '@playwright/test'
 import { mkdtemp, writeFile, rm } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { unzipSync, strFromU8 } from 'fflate'
@@ -14,9 +15,10 @@ beforeAll(async () => {
     outDir: dir, rollupOptions: { input: resolve('src/local.ts'), preserveEntrySignatures: 'strict',
       output: { entryFileNames: 'client.js' } },
   } })
-  await writeFile(join(dir, 'index.html'), '<!doctype html><title>Offline conversion test</title>')
+  await writeFile(join(dir, 'index.html'), '<!doctype html><title>Offline conversion test</title><script type="module">import {convertLocal} from "./client.js"; window.convertLocal=convertLocal</script>')
   server = await preview({ configFile: false, build: { outDir: dir }, preview: { host: '127.0.0.1', port: 0 } })
-  browser = await chromium.launch({ executablePath: process.env.LOCAL_CHROMIUM_PATH })
+  const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
+  browser = await chromium.launch({ executablePath: process.env.LOCAL_CHROMIUM_PATH || (existsSync(edge) ? edge : undefined) })
   page = await browser.newPage()
   const origin = 'http://127.0.0.1:' + server.httpServer.address().port
   await page.context().route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort())
@@ -30,7 +32,7 @@ afterAll(async () => {
 
 it('converts text and inert HTML to PDF, then extracts real TXT and DOCX content', async () => {
   const result = await page.evaluate(async () => {
-    const { convertLocal } = await import('/client.js')
+    const { convertLocal } = window
     const convert = (file, out) => convertLocal([file], out, {}, new AbortController().signal)
     const output = []
     for (const [name, content] of [['a.txt', 'Hello & local'], ['a.html', '<script>bad()</script><p>Hello &amp; local</p>']]) {
@@ -48,7 +50,7 @@ it('converts text and inert HTML to PDF, then extracts real TXT and DOCX content
 
 it('embeds ordered images and rasterizes selected or all pages', async () => {
   const result = await page.evaluate(async () => {
-    const { convertLocal } = await import('/client.js')
+    const { convertLocal } = window
     const convert = (files, out, settings = {}) => convertLocal(files, out, settings, new AbortController().signal)
     const canvas = new OffscreenCanvas(20, 20)
     const ctx = canvas.getContext('2d')
@@ -78,7 +80,7 @@ it('embeds ordered images and rasterizes selected or all pages', async () => {
 
 it('rejects an excessive batch and cancels an in-flight job', async () => {
   const errors = await page.evaluate(async () => {
-    const { convertLocal } = await import('/client.js')
+    const { convertLocal } = window
     const controller = new AbortController()
     const files = [new File(['example'], 'example.txt')]
     const invalid = await convertLocal(Array(65).fill(files[0]), 'pdf', {}, controller.signal).catch(e => e.message)
@@ -88,5 +90,15 @@ it('rejects an excessive batch and cancels an in-flight job', async () => {
   })
   expect(errors[0]).toMatch(/64 files/)
   expect(errors[1]).toBe('AbortError')
+})
+
+it('decodes UTF-16 and renders a line outside the PDF standard font encoding', async () => {
+  const result = await page.evaluate(async () => {
+    const bytes = Uint16Array.from(Array.from('Unicode: Ω 中').map(c => c.charCodeAt(0)))
+    const file = new File([bytes], 'unicode.txt')
+    const output = await window.convertLocal([file], 'pdf', { encoding:'utf-16le', font:'Times' }, new AbortController().signal)
+    return Array.from(new Uint8Array(await output.arrayBuffer()))
+  })
+  expect((await PDFDocument.load(Uint8Array.from(result))).getPageCount()).toBe(1)
 })
 

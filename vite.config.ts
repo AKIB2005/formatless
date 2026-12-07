@@ -12,7 +12,7 @@ const policy = [
 
 export default defineConfig({
   plugins: [react(), bundledNotices()],
-  server: { host: '127.0.0.1', port: 1420, strictPort: true },
+  server: { host: '127.0.0.1', port: 1420, strictPort: true, watch: { ignored: ['**/src-tauri/target/**'] } },
   preview: { host: '127.0.0.1', headers: { 'Content-Security-Policy': policy } },
   worker: { format: 'es', plugins: () => [bundledNotices()] },
   build: { target: 'es2022' },

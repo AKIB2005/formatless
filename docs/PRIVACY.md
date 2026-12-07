@@ -1,9 +1,9 @@
 # Privacy model
 
-Formatless has no upload endpoint, telemetry, analytics, account system, persistent document history or remote conversion fallback. The frontend does not receive unrestricted filesystem or shell access.
+Worker conversions read only the files selected or dropped into the application. Text, image and PDF processing stays in memory. The worker is terminated on cancellation, timeout, error or success. Result and preview URLs are revoked when released. The browser manages downloads and any cached application assets; memory release is not secure erasure.
 
-The native conversion adapter accepts validated paths and a fixed operation, creates a per-job temporary directory and isolated LibreOffice profile, disables macros through the controlled headless invocation, preserves the original, verifies the generated PDF, copies it to the user-selected destination and removes temporary workspaces after success or failure.
+HTML is tokenized into text, never mounted as a document. Styles, scripts and linked resources are not rendered. PDF previews are local bitmaps, without clickable annotations or embedded scripts. The production preview limits network connections via CSP. There is no remote conversion service, account, analytics, or automatic document history.
 
-## Current limitations
+LibreOffice detection is not isolation. Office conversion is unavailable in builds without a verified offline execution boundary. Do not treat headless mode as proof of macro or network containment. No app-level Windows firewall guarantee is made.
 
-Phase 1 does not yet provide OS-level sandboxing or a verified Windows firewall/network deny rule for the LibreOffice process. The app must not claim that it does. LibreOffice availability and native process behavior should be verified on a Windows build machine before distribution.
+The Windows webview, OS, extensions, installed software and destination-folder sync are outside these protections. Use a local, non-synced destination for sensitive output.

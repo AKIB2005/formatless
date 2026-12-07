@@ -6,9 +6,9 @@ Formatless is a quiet conversion bench: graphite workspace surfaces, warm paper 
 
 ## Tokens
 
-- Graphite: `#101210` background, `#171A17` panels, `#2A302A` dividers.
-- Text: `#E7E9E4` primary, `#9CA39B` secondary, `#697168` tertiary.
-- Lime: `#C6F56A` action/trust accent, `#16200D` lime ink.
+- Graphite: `#101214` background, `#191C20` panels, `#30353B` dividers.
+- Text: `#F4F5F6` primary and `#A3AAB4` secondary. Light mode uses dark ink on white and warm off-white.
+- Lime: `#DDF875` for brand surfaces with graphite ink. On light surfaces, actions use `#49651C`.
 - Paper: `#F1EEE5` document surface, `#22261F` document ink.
 - Shape: squared document surfaces, 8px control corners, no decorative glass or gradients.
 

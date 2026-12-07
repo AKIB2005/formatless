@@ -1,5 +1,5 @@
 ﻿export const extension = (name: string) => name.toLowerCase().match(/\.([^.]+)$/)?.[1] ?? '';
-export const images = ['jpg', 'jpeg', 'png'];
+export const images = ['jpg', 'jpeg', 'png', 'webp'];
 type Field = { key: string; label: string; options?: string[]; initial: string; min?: number; max?: number };
 const choice = (key: string, label: string, options: string[]): Field => ({ key, label, options, initial: options[0] });
 const number = (key: string, label: string, initial: number, min: number, max: number): Field => ({ key, label, initial: String(initial), min, max });
@@ -15,8 +15,8 @@ export const routes: Route[] = [
     fields: [pages, ...(['jpg','png'].includes(output) ? [number('dpi', 'Resolution (DPI)', 144, 72, 300)] : []), ...(output === 'jpg' ? [number('quality', 'JPEG quality (%)', 90, 10, 100)] : [])],
     note: output === 'docx' ? 'Best-effort reconstruction of selectable text. Layout may change; scanned pages require OCR, which is not included.' : output === 'txt' ? 'Extracts selectable text. Scanned pages require OCR.' : 'Multiple pages are saved together as a ZIP.'
   })),
-  { inputs: images, output: 'pdf', engine: 'worker', fields: [paper, margin] },
-  { inputs: ['txt','html','htm'], output: 'pdf', engine: 'worker', fields: [paper, margin, number('fontSize','Font size (pt)',12,8,36)] }
+  { inputs: images, output: 'pdf', engine: 'worker', fields: [paper, choice('orientation','Orientation',['Portrait','Landscape']),choice('placement','Image placement',['Fit','Fill']),margin] },
+  { inputs: ['txt','html','htm'], output: 'pdf', engine: 'worker', fields: [paper, margin, choice('font','Font',['Helvetica','Times','Courier']), number('fontSize','Font size (pt)',12,8,36), choice('encoding','Text encoding',['utf-8','utf-16le','utf-16be','windows-1252'])] }
 ];
 export const accepted = [...new Set(routes.flatMap(route => route.inputs))];
 export const compatible = (name: string) => routes.filter(route => route.inputs.includes(extension(name)));

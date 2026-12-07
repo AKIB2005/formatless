@@ -1,16 +1,15 @@
 # Roadmap
 
-## Phase 1 — foundation
+## Phase 2 — partially complete
 
-- React/Vite interface and Tauri 2 shell.
-- Custom Formatless icon and motion system.
-- Local DOCX-to-PDF adapter contract with LibreOffice detection.
-- Privacy-first temporary workspace and capability documentation.
+Browser-supported local conversions include PDF text extraction, reconstruction and rasterization, text/HTML-to-PDF, ordered image-to-PDF, and a paginated PDF proof. The native Tauri application has launched with permanent generated icons. The logo was reconstructed from raster artwork, so exact vector geometry remains subject to comparison with an original vector master if available.
 
-## Future phases
+Office routes are desktop-only and disabled until a native engine has verified fail-closed isolation. Native Office conversion is deferred to Phase 5; the browser does not currently provide Office conversion.
 
-- Additional document operations: merge, split, compress and page organization.
-- More robust native job cancellation and Windows process isolation.
-- Expanded test fixtures and signed Windows packaging.
+## Phase 3 — PDF Studio
 
-Audio, video, standalone image editing, cloud conversion, authentication, telemetry and AI services are outside the current product boundary.
+## Phase 4 — Privacy and productivity tools
+
+## Phase 5 — Native engine isolation, browser-compatible Office conversion research and conversion fidelity
+
+## Phase 6 — Self-contained desktop installer, final optimization, security audit and Vercel deployment
