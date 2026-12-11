@@ -8,8 +8,14 @@ Office routes are desktop-only and disabled until a native engine has verified f
 
 ## Phase 3 — PDF Studio
 
+Available locally: merge, range/individual split, page selection and ordering, rotation, extraction, deletion, crop box selection, lossless optimization, lossy raster compression, text/image watermarks, numbering, and rendered-page comparison. Limits and structural fidelity caveats are documented in the README. Remaining fidelity work includes rotated-page crop, semantic comparison, richer watermark placement and preservation of document-level structures.
+
 ## Phase 4 — Privacy and productivity tools
 
 ## Phase 5 — Native engine isolation, browser-compatible Office conversion research and conversion fidelity
 
+Milestone B: research and validate Office engines and fail-closed native isolation. Office processing remains disabled without that boundary.
+
 ## Phase 6 — Self-contained desktop installer, final optimization, security audit and Vercel deployment
+
+Milestone C: installer, broader security and performance review, and deployment readiness; not started here.

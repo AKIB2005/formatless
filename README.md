@@ -9,11 +9,21 @@
 | PDF with selectable text | TXT, DOCX | Bundled PDFium extracts text. DOCX reconstructs paragraphs and page breaks, not columns, tables, images, styles or reading order. No OCR. |
 | PDF | PNG, JPG | Local PDFium rasterization. One page produces an image; multiple pages produce a ZIP of numbered images. |
 | JPG, PNG, WebP, ordered image selection | PDF | Local PDF generation, one image per page. Raster content stays raster. |
-| TXT, HTML | PDF | Local typesetting. HTML is converted as text; external resources, scripts, CSS and linked images are not rendered. |
+| TXT, HTML | PDF | Local typesetting. HTML is converted as text; external resources, scripts, CSS and linked images are not rendered. Lines containing characters outside the built-in font are rasterized and are not selectable. |
 | DOCX, DOC, XLSX, XLS, PPTX, PPT, ODT, ODS, ODP | PDF | Desktop LibreOffice route, subject to native availability and security checks. Fonts, page breaks, print areas and spreadsheet pagination can differ from Microsoft Office. |
 | DOC | DOCX | Desktop LibreOffice migration, subject to the same checks. Legacy Office documents are not safe to process merely because their extension matches. |
 
 Availability in the running application takes precedence over this route matrix. The browser does not emulate Office conversion or invoke an online fallback. See the [privacy model](docs/PRIVACY.md) for the native boundary and limitations.
+
+## PDF Studio
+
+Open up to 16 PDFs (64 MiB and 250 pages total) to merge and arrange their pages. Select multiple pages, drag them or use move buttons, rotate, delete or extract; undo and redo restore page arrangements. Split the current arrangement into individual pages or comma-separated ranges. Cropping uses a visible page box and can be selected by pointer or numeric percentages. It is available on uncropped, unrotated pages; it does **not** remove hidden content and is not redaction.
+
+Optional text and PNG/JPEG watermarks and page numbers are applied on save. The built-in text font has limited character coverage, and watermark/number placement on rotated pages may differ. Page copying preserves page content where pdf-lib supports it, but can lose document-level bookmarks, forms, signatures and other structures; inspect important outputs. Digital signatures are invalidated by editing.
+
+Lossless optimization rewrites a single original without recompressing images; lossy compression instead rasterizes pages at selectable resolution and JPEG quality, losing selectable text, links, annotations, forms and other interactive content. Both operate on the original, not workspace edits, and only offer a download when the result is smaller. Comparison manually aligns original pages side by side and highlights rendered pixel differences only for matching page dimensions; it is not a semantic comparison. Encrypted PDFs, OCR, secure redaction and edits to existing text are unavailable.
+
+The workspace is lazy-loaded; preview pages are rendered on demand in a local worker. It uses a 64 MiB output limit, sequential processing, and a two-minute job timeout. Closing the workspace terminates the worker and releases its in-memory documents.
 
 ## Setup and launch
 

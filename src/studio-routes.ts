@@ -16,7 +16,7 @@ export const routes: Route[] = [
     note: output === 'docx' ? 'Best-effort reconstruction of selectable text. Layout may change; scanned pages require OCR, which is not included.' : output === 'txt' ? 'Extracts selectable text. Scanned pages require OCR.' : 'Multiple pages are saved together as a ZIP.'
   })),
   { inputs: images, output: 'pdf', engine: 'worker', fields: [paper, choice('orientation','Orientation',['Portrait','Landscape']),choice('placement','Image placement',['Fit','Fill']),margin] },
-  { inputs: ['txt','html','htm'], output: 'pdf', engine: 'worker', fields: [paper, margin, choice('font','Font',['Helvetica','Times','Courier']), number('fontSize','Font size (pt)',12,8,36), choice('encoding','Text encoding',['utf-8','utf-16le','utf-16be','windows-1252'])] }
+  { inputs: ['txt','html','htm'], output: 'pdf', engine: 'worker', fields: [paper, choice('orientation','Orientation',['Portrait','Landscape']), margin, choice('font','Font',['Helvetica','Times','Courier']), number('fontSize','Font size (pt)',12,8,36), choice('encoding','Text encoding',['utf-8','utf-16le','utf-16be','windows-1252'])], note: 'HTML is converted as plain text. Lines containing characters outside the built-in font are rendered as images and will not be selectable.' }
 ];
 export const accepted = [...new Set(routes.flatMap(route => route.inputs))];
 export const compatible = (name: string) => routes.filter(route => route.inputs.includes(extension(name)));

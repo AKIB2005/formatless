@@ -7,7 +7,8 @@ import './styles.css';
 import privacyUrl from '../docs/PRIVACY.md?url';
 
 type Theme = 'dark' | 'light';
-type View = 'workspace' | 'settings';
+const PdfStudio = React.lazy(() => import('./PdfStudio'));
+type View = 'workspace' | 'pdf' | 'settings';
 function App() {
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('formatless-theme') as Theme) || 'dark');
   const [view, setView] = useState<View>('workspace');
@@ -17,7 +18,7 @@ function App() {
   useEffect(() => { const value = reducedMotion ? 'reduced' : 'full'; document.documentElement.dataset.motion = value; localStorage.setItem('formatless-motion',value); }, [reducedMotion]);
   useEffect(() => {
     if (desktop) invoke<Engine>('detect_engine').then(setEngine).catch(() => setEngine({available:false,reason:'Could not check LibreOffice. Restart the desktop app.',routes:[]}));
-    const update = () => setView(location.hash === '#settings' ? 'settings' : 'workspace');
+    const update = () => setView(location.hash === '#settings' ? 'settings' : location.hash === '#pdf' ? 'pdf' : 'workspace');
     update(); window.addEventListener('hashchange',update);
     return () => window.removeEventListener('hashchange',update);
   }, []);
@@ -28,7 +29,7 @@ function App() {
       <div className="side-section-label">Workspace</div>
       <nav aria-label="Primary navigation">
         <button className={`nav-item ${view === 'workspace' ? 'active' : ''}`} onClick={() => navigate('workspace')}><Sliders size={17} /> Convert</button>
-        <button className="nav-item unavailable" disabled><FileText size={17} /> Organize <span className="soon">Soon</span></button>
+        <button className={`nav-item ${view === 'pdf' ? 'active' : ''}`} onClick={() => navigate('pdf')}><FileText size={17} /> PDF Studio</button>
         <button className="nav-item unavailable" disabled><Shield size={17} /> Protect <span className="soon">Soon</span></button>
       </nav>
       <div className="sidebar-spacer" />
@@ -39,6 +40,7 @@ function App() {
     <main className="main-content">
       <header className="topbar"><div className="crumb"><span>Workspace</span><ChevronDown size={15} /></div><div className="top-actions"><span className="engine-chip"><i className="status-dot" /> Local engines <span>{engine.available ? "Worker + LibreOffice" : "Worker"}</span></span><button className="icon-button" aria-label="Toggle theme" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button></div></header>
       <div hidden={view !== 'workspace'}><Studio engine={engine} onSettings={() => navigate('settings')}/></div>
+      {view === 'pdf' && <React.Suspense fallback={<p role="status">Loading PDF Studio…</p>}><PdfStudio/></React.Suspense>}
       {view === 'settings' && <SettingsView engine={engine} theme={theme} onTheme={setTheme} reducedMotion={reducedMotion} onMotion={setReducedMotion}/>}    </main>
   </div>;
 }

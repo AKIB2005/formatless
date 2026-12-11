@@ -9,6 +9,7 @@ import { unzipSync, strFromU8 } from 'fflate'
 import { PDFDocument } from 'pdf-lib'
 
 let dir, server, browser, page
+const external = []
 beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), 'formatless-test-'))
   await build({ configFile: false, logLevel: 'error', build: {
@@ -21,21 +22,21 @@ beforeAll(async () => {
   browser = await chromium.launch({ executablePath: process.env.LOCAL_CHROMIUM_PATH || (existsSync(edge) ? edge : undefined) })
   page = await browser.newPage()
   const origin = 'http://127.0.0.1:' + server.httpServer.address().port
-  await page.context().route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort())
+  await page.context().route('**/*', route => { if (route.request().url().startsWith(origin + '/')) return route.continue(); external.push(route.request().url()); return route.abort() })
   await page.goto(origin)
 }, 60000)
 afterAll(async () => {
   await browser?.close()
-  if (server) await new Promise(resolve => server.httpServer.close(resolve))
+  if (server) await new Promise(resolve => {server.httpServer.close(resolve);server.httpServer.closeAllConnections()})
   if (dir) await rm(dir, { recursive: true, force: true })
-})
+}, 30000)
 
 it('converts text and inert HTML to PDF, then extracts real TXT and DOCX content', async () => {
   const result = await page.evaluate(async () => {
     const { convertLocal } = window
     const convert = (file, out) => convertLocal([file], out, {}, new AbortController().signal)
     const output = []
-    for (const [name, content] of [['a.txt', 'Hello & local'], ['a.html', '<script>bad()</script><p>Hello &amp; local</p>']]) {
+    for (const [name, content] of [['a.txt', 'Hello & local'], ['a.html', '<script>bad()</script><img src="https://example.invalid/tracker"><p>Hello &amp; local</p>']]) {
       const pdf = new File([await convert(new File([content], name), 'pdf')], 'a.pdf')
       output.push({ text: await (await convert(pdf, 'txt')).text(),
         docx: Array.from(new Uint8Array(await (await convert(pdf, 'docx')).arrayBuffer())) })
@@ -46,6 +47,7 @@ it('converts text and inert HTML to PDF, then extracts real TXT and DOCX content
     expect(item.text.trim()).toBe('Hello & local')
     expect(strFromU8(unzipSync(Uint8Array.from(item.docx))['word/document.xml'])).toContain('Hello &amp; local')
   }
+  expect(external).toEqual([])
 })
 
 it('embeds ordered images and rasterizes selected or all pages', async () => {
@@ -100,5 +102,44 @@ it('decodes UTF-16 and renders a line outside the PDF standard font encoding', a
     return Array.from(new Uint8Array(await output.arrayBuffer()))
   })
   expect((await PDFDocument.load(Uint8Array.from(result))).getPageCount()).toBe(1)
+})
+
+it('rejects empty source documents instead of producing blank PDFs', async () => {
+  const errors = await page.evaluate(async () => Promise.all(['empty.txt', 'empty.html'].map(async name => {
+    try {
+      await window.convertLocal([new File([''], name)], 'pdf', {}, new AbortController().signal)
+      return 'converted'
+    } catch (error) { return error.message }
+  })))
+  expect(errors.every(error => /empty/i.test(error))).toBe(true)
+})
+
+it('rejects corrupt, scanned and out-of-range PDF inputs', async () => {
+  const blank = await PDFDocument.create()
+  blank.addPage([200, 300])
+  const bytes = [...await blank.save()]
+  const errors = await page.evaluate(async bytes => {
+    const convert = (file, output, settings = {}) => window.convertLocal([file], output, settings, new AbortController().signal)
+    const pdf = new File([new Uint8Array(bytes)], 'blank.pdf')
+    return Promise.all([
+      convert(new File(['not a PDF'], 'bad.pdf'), 'txt'),
+      convert(pdf, 'txt'),
+      convert(pdf, 'png', {page:2}),
+    ].map(p => p.then(()=>'converted', e=>e.message)))
+  }, bytes)
+  expect(errors[0]).not.toBe('converted')
+  expect(errors[1]).toMatch(/OCR/i)
+  expect(errors[2]).toMatch(/invalid/i)
+})
+
+it('preserves page geometry and wraps long text across multiple pages', async () => {
+  const bytes = await page.evaluate(async () => {
+    const file = new File([('A line of synthetic text. '.repeat(18)+'\n').repeat(100)], 'long.txt')
+    const blob = await window.convertLocal([file], 'pdf', {pageSize:'Letter',margin:48}, new AbortController().signal)
+    return [...new Uint8Array(await blob.arrayBuffer())]
+  })
+  const pdf=await PDFDocument.load(Uint8Array.from(bytes))
+  expect(pdf.getPageCount()).toBeGreaterThan(1)
+  expect(pdf.getPage(0).getSize()).toEqual({width:612,height:792})
 })
 

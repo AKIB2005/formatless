@@ -151,6 +151,7 @@ async function toPdf(files: File[], settings: Settings) {
     if (file.size > MiB) throw new Error('Text input exceeds 1 MiB')
     const source = new TextDecoder(String(settings.encoding || 'utf-8'), {fatal:true}).decode(await file.arrayBuffer())
     const content = ext === 'txt' ? source : htmlText(source)
+    if (!content.trim()) throw new Error('The document is empty or contains no convertible text.')
     let page = pdf.addPage([width, height])
     let y = height - margin - fontSize
     const canvas = new OffscreenCanvas(Math.ceil(area*2), Math.ceil(fontSize*3))
