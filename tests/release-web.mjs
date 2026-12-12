@@ -14,7 +14,7 @@ for (const pattern of [/^ocr\.worker-.*\.js$/, /^pdf-security\.worker-.*\.js$/, 
   assert.equal(assets.filter(name=>pattern.test(name)).length,1,`Expected one ${pattern} asset`)
 assert.ok(existsSync('dist/eng.traineddata.gz'))
 const notice=await readFile('dist/THIRD_PARTY_NOTICES.txt','utf8')
-for(const required of ['Tommaso Pifferi','Independent JPEG Group','tesseract.js-core','45b4cb346724ac']) assert.ok(notice.includes(required),`Missing notice: ${required}`)
+for(const required of ['Tommaso Pifferi','Independent JPEG Group','tesseract.js-core','45b4cb346724ac','GIFLIB distribution','Leptonica','PNG Reference Library','Sam Leffler','OpenLibm','Fair Oaks Labs','imaya']) assert.ok(notice.includes(required),`Missing notice: ${required}`)
 const server=await preview({preview:{host:'127.0.0.1',port:0}})
 const origin=`http://127.0.0.1:${server.httpServer.address().port}`
 const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
