@@ -1,6 +1,7 @@
 [package]
 name = "formatless"
 version = "0.1.0"
+license = "MIT"
 description = "Private local document conversion"
 authors = ["Formatless contributors"]
 edition = "2021"

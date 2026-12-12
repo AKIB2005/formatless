@@ -74,6 +74,6 @@ Processing is local after the application and the selected tool's lazy-loaded as
 
 ## Distribution
 
-The Vite build creates `dist/THIRD_PARTY_NOTICES.txt` from bundled module licenses and the checked-in [engine notices](THIRD_PARTY_ENGINE_NOTICES.txt), including PDFium, Tesseract, QPDF and the latter's linked libraries. The shipped English model matches the Apache-2.0 upstream model by SHA-256. Keep the notices with redistributed builds. Tauri has MIT/Apache-2.0 licensing; separately installed LibreOffice is not relicensed by this application. Review native/transitive notices before publishing an installer. No final project distribution license is selected here.
+Formatless is licensed under the [MIT License](LICENSE), copyright (c) 2026 Akib (AKIB2005). Third-party components retain their respective licenses and notices. The Vite build creates `dist/THIRD_PARTY_NOTICES.txt` from bundled module licenses and the checked-in [engine notices](THIRD_PARTY_ENGINE_NOTICES.txt), including PDFium, Tesseract, QPDF and the latter's linked libraries. The shipped English model matches the Apache-2.0 upstream model by SHA-256. Keep the notices with redistributed builds. Tauri has MIT/Apache-2.0 licensing; separately installed LibreOffice is not relicensed by this application. Review native/transitive notices before publishing an installer.
 
 [Architecture](docs/ARCHITECTURE.md) · [Design](DESIGN.md) · [Roadmap](docs/ROADMAP.md)
