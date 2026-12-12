@@ -10,8 +10,8 @@
 | PDF | PNG, JPG | Local PDFium rasterization. One page produces an image; multiple pages produce a ZIP of numbered images. |
 | JPG, PNG, WebP, ordered image selection | PDF | Local PDF generation, one image per page. Raster content stays raster. |
 | TXT, HTML | PDF | Local typesetting. HTML is converted as text; external resources, scripts, CSS and linked images are not rendered. Lines containing characters outside the built-in font are rasterized and are not selectable. |
-| DOCX, DOC, XLSX, XLS, PPTX, PPT, ODT, ODS, ODP | PDF | Desktop LibreOffice route, subject to native availability and security checks. Fonts, page breaks, print areas and spreadsheet pagination can differ from Microsoft Office. |
-| DOC | DOCX | Desktop LibreOffice migration, subject to the same checks. Legacy Office documents are not safe to process merely because their extension matches. |
+| DOCX, DOC, XLSX, XLS, PPTX, PPT, ODT, ODS, ODP | PDF | **Unavailable.** Native Office conversion is disabled until offline isolation is verified; LibreOffice is optional. |
+| DOC | DOCX | **Unavailable.** The same native security guard applies. |
 
 Availability in the running application takes precedence over this route matrix. The browser does not emulate Office conversion or invoke an online fallback. See the [privacy model](docs/PRIVACY.md) for the native boundary and limitations.
 
@@ -29,9 +29,9 @@ Redaction exports the current page arrangement as a new image-only PDF at 144 DP
 
 ## Local OCR and PDF passwords
 
-The OCR workspace recognizes English from PNG, JPEG, WebP or PDF inputs (32 MiB, at most 50 PDF pages). It can export text or an image-only PDF with an approximate invisible searchable text layer. Recognition may be inaccurate; unsupported characters can be omitted from the PDF text layer. Searchable output rasterizes all pages and does not preserve source links, forms or metadata. Recognition runs in local workers with bundled English data, progress and cancellation; no model is fetched from a CDN.
+The experimental OCR workspace recognizes English from PNG, JPEG, WebP or PDF inputs (32 MiB, at most 50 PDF pages). It can export text or an image-only PDF with an approximate invisible searchable text layer. Recognition may be inaccurate; unsupported characters can be omitted from the PDF text layer. Searchable output rasterizes all pages and does not preserve source links, forms or metadata. Recognition runs in local workers with bundled English data, progress and cancellation; no model is fetched from a CDN.
 
-The Protect workspace uses locally bundled QPDF to create AES-256 password-protected PDFs or remove encryption with a valid password. Unlocking creates a separate unencrypted copy that can be opened in PDF Studio; encrypted PDFs are not opened directly there. Keep the open and owner passwords safe. Rewriting may invalidate signatures, and the password tools need broader interoperability and security review before release.
+The experimental Protect workspace uses locally bundled QPDF to create AES-256 password-protected PDFs or remove encryption with a valid password. Unlocking creates a separate unencrypted copy that can be opened in PDF Studio; encrypted PDFs are not opened directly there. Keep the open and owner passwords safe. Rewriting may invalidate signatures, and the password tools need broader interoperability and security review before release.
 
 When the entire original PDF remains in order, page edits preserve its existing document catalog where pdf-lib supports it. Merging, extraction, splitting and reordering use page copies and may lose document-level structures. Any rewrite can invalidate signatures.
 
@@ -52,7 +52,7 @@ npm.cmd run dev
 
 Open the loopback address printed by Vite. For a production preview use `npm.cmd run build` followed by `npm.cmd run preview`. Conversion libraries and the PDF renderer's WebAssembly binary are served from the build itself. Installing dependencies initially requires network access or a populated package cache; converting does not require an internet service.
 
-For desktop development install the MSVC **Desktop development with C++** workload, a Windows SDK, the stable Rust MSVC toolchain and WebView2. LibreOffice is a separate local executable, not part of the frontend bundle. From a fresh terminal run:
+For desktop development install the MSVC **Desktop development with C++** workload, a Windows SDK, the stable Rust MSVC toolchain and WebView2. LibreOffice is optional and Office conversion remains disabled. From a fresh terminal run:
 
 ```powershell
 npm.cmd run tauri:dev
@@ -64,8 +64,14 @@ If a non-Microsoft `link.exe` (for example Git's) appears first on PATH, start t
 
 Air-gapped builds require staging the npm cache, Cargo crates, toolchains and packaging tools in advance. A browser preview is not a Windows installer or a test of native process isolation.
 
+## Static web hosting on Vercel
+
+Set the project root to `formatless`, framework preset to **Vite**, install command to `npm ci`, build command to `npm run build`, and output directory to `dist`. No server functions, environment variables or LibreOffice are required. Navigation uses URL fragments, so no SPA rewrite is needed. The included Vercel configuration sets a same-origin CSP and other security headers; verify the deployed response headers and WASM MIME types before release. Do not add a server-side upload endpoint.
+
+Processing is local after the application and the selected tool's lazy-loaded assets have arrived. The site has no service worker or supported offline-reopen guarantee: a network connection may be needed to load the website or a tool for the first time. User documents are not cached by the application. Browser extensions, the operating system, password managers and destination-folder sync are outside this guarantee.
+
 ## Distribution
 
-The JavaScript PDFium wrapper, pdf-lib, htmlparser2, image-size and fflate packages use MIT licenses. PDFium includes separate upstream and third-party notices. The Vite build collects license texts from bundled modules, including the PDFium package's third-party notices. Keep these files with redistributed builds. Tauri has MIT/Apache-2.0 licensing; separately installed LibreOffice is not relicensed by this application. Review native/transitive notices before publishing an installer. No final project distribution license is selected here.
+The Vite build creates `dist/THIRD_PARTY_NOTICES.txt` from bundled module licenses and the checked-in [engine notices](THIRD_PARTY_ENGINE_NOTICES.txt), including PDFium, Tesseract, QPDF and the latter's linked libraries. The shipped English model matches the Apache-2.0 upstream model by SHA-256. Keep the notices with redistributed builds. Tauri has MIT/Apache-2.0 licensing; separately installed LibreOffice is not relicensed by this application. Review native/transitive notices before publishing an installer. No final project distribution license is selected here.
 
 [Architecture](docs/ARCHITECTURE.md) · [Design](DESIGN.md) · [Roadmap](docs/ROADMAP.md)

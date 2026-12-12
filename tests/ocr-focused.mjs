@@ -18,7 +18,7 @@ try {
   page.on('pageerror',error=>console.error(error.message))
   page.setDefaultTimeout(120000)
   const external=[]
-  await page.context().route(/^https?:/,route=>{if(new URL(route.request().url()).origin===origin)return route.continue();external.push(route.request().url());return route.abort()})
+  await page.context().route(/^https?:/,route=>{const request=route.request();if(new URL(request.url()).origin===origin && ['GET','HEAD'].includes(request.method()) && !/SYNTHETIC%20OCR%20TEST/i.test(request.url()))return route.continue();external.push(`${request.method()} ${request.url()}`);return route.abort()})
   await page.goto(origin)
   const pixels=await page.evaluate(async()=>{const c=new OffscreenCanvas(1000,200),x=c.getContext('2d');x.fillStyle='white';x.fillRect(0,0,1000,200);x.fillStyle='black';x.font='bold 64px Arial';x.fillText('SYNTHETIC OCR TEST',35,115);return [...new Uint8Array(await (await c.convertToBlob({type:'image/png'})).arrayBuffer())]})
   const png=Buffer.from(pixels)

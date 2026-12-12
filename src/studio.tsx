@@ -28,6 +28,7 @@ export function Studio({engine,onSettings}:{engine:Engine;onSettings:()=>void}) 
   const [previewIndex,setPreviewIndex] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const job = useRef<AbortController | null>(null);
+  const availableExtensions = accepted.filter(ext => compatible('file.'+ext).some(route => selectEngine('file.'+ext,route.output,workerSupported(),engine)));
   const first = selection || files[0];
   const routes = first ? compatible(first.name) : [];
   const selectedEngine = first ? selectEngine(first.name, output, workerSupported(), engine) : null;
@@ -98,8 +99,8 @@ export function Studio({engine,onSettings}:{engine:Engine;onSettings:()=>void}) 
   return <section className="workspace-view">
     <div className="workspace-heading"><div><p className="eyebrow">Document conversion</p><h1>Make the format<br/><em>disappear.</em></h1><p className="intro">Turn documents and images into the format you need, right here on your device.</p></div><div className="heading-mark"><Mark size={74}/></div></div>
     <div className={'drop-zone studio-zone ' + (dragging ? 'dragging ' : '') + (busy ? 'processing' : '')} onDragOver={e=>{e.preventDefault(); if (!busy) setDragging(true);}} onDragLeave={e=>{if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false);}} onDrop={e=>{e.preventDefault(); setDragging(false); choose(Array.from(e.dataTransfer.files));}}>
-      <input type="file" ref={input} hidden multiple accept={accepted.map(x=>'.'+x).join(',')} onChange={e=>{choose(Array.from(e.target.files || [])); e.target.value='';}}/>
-      {!first ? <><div className="upload-symbol"><ArrowUp size={23}/></div><h2>Drop a document here</h2><p>or <button className="inline-action" onClick={()=>input.current?.click()}>browse your files</button></p><span className="format-hint">Office · PDF · Text · HTML · Images</span><details className="formats"><summary>Supported formats</summary>{accepted.join(' · ').toUpperCase()}</details></> :
+      <input type="file" ref={input} hidden multiple accept={availableExtensions.map(x=>'.'+x).join(',')} onChange={e=>{choose(Array.from(e.target.files || [])); e.target.value='';}}/>
+      {!first ? <><div className="upload-symbol"><ArrowUp size={23}/></div><h2>Drop a document here</h2><p>or <button className="inline-action" onClick={()=>input.current?.click()}>browse your files</button></p><span className="format-hint">PDF · Text · HTML · Images</span><details className="formats"><summary>Supported formats</summary>{availableExtensions.join(' · ').toUpperCase()}<p>Office conversion is unavailable unless a verified desktop engine is enabled.</p></details></> :
       busy ? <><div className={'conversion-visual motion-' + extension(first.name)}><div className="sheet sheet-word"><DocumentIcon format={extension(first.name)} size={30}/></div><ArrowRight/><div className="sheet sheet-pdf"><DocumentIcon format={output} size={30}/></div></div><h2 role="status">Converting locally</h2><p>{office ? 'Complete any desktop file dialogs to continue.' : 'Processing your selection on this device.'}</p><div className="indeterminate"><span/></div><button className="secondary" onClick={cancel}>Cancel conversion</button></> :
       result ? <><div className="upload-symbol"><Check/></div><h2 role="status">Conversion complete</h2><p className="result-name">{result.name}{result.blob && ' · ' + bytes(result.blob.size)}</p>
       <div className="result-actions">{result.url ? <a className="primary-button" href={result.url} download={result.name}>Save result <Folder size={16}/></a> : <span>Saved to your selected destination.</span>}</div><button className="ghost-button" onClick={reset}>Convert another document <ArrowRight size={16}/></button></> :

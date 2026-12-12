@@ -1,9 +1,9 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, parse } from 'node:path';
 import type { Plugin } from 'vite';
 
 /** Keep the actual license texts alongside the third-party code we distribute. */
-export function bundledNotices(): Plugin {
+export function bundledNotices(aggregate = false): Plugin {
   return {
     name: 'formatless-third-party-notices',
     generateBundle(_, bundle) {
@@ -35,15 +35,16 @@ export function bundledNotices(): Plugin {
         }
       }
       const apache = readFileSync('node_modules/tesseract.js-core/LICENSE', 'utf8');
+      const coreVersion = JSON.parse(readFileSync('node_modules/tesseract.js-core/package.json', 'utf8')).version;
       if ([...modules].some(id => id.includes('/tesseract.js/') || id.includes('\\tesseract.js\\'))) {
         packages.set('tesseract.js-core and English data', [
-          'tesseract.js-core@6.1.2: Apache-2.0', apache,
-          '@tesseract.js-data/eng@1.0.0: npm metadata declares MIT; the published package does not include a license text. https://github.com/naptha/tessdata',
+          `tesseract.js-core@${coreVersion}: Apache-2.0`, apache,
+          'English trained data: the shipped bytes match the Apache-2.0 licensed naptha/tessdata 4.0.0_best_int English model (SHA-256 45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91). https://github.com/naptha/tessdata', apache,
         ].join('\n\n'));
       }
       if ([...modules].some(id => id.includes('qpdf-wasm'))) {
         packages.set('qpdf-wasm and QPDF', [
-          '@neslinesli93/qpdf-wasm@0.3.1: npm metadata declares ISC; the published package does not include a license text. https://github.com/neslinesli93/qpdf-wasm',
+          readFileSync('THIRD_PARTY_ENGINE_NOTICES.txt', 'utf8'),
           'QPDF 12.2.0: Copyright (c) 2005-2021 Jay Berkenbilt; Copyright (c) 2022-2025 Jay Berkenbilt and Manfred Holger. Apache-2.0.', apache,
         ].join('\n\n'));
       }
@@ -51,6 +52,12 @@ export function bundledNotices(): Plugin {
         type: 'asset', name: 'third-party-notices.txt',
         source: [...packages.values()].sort().join('\n\n----------------------------------------\n\n'),
       });
+    },
+    writeBundle(options) {
+      if (!aggregate || !options.dir) return;
+      const assets = join(options.dir, 'assets');
+      const notices = readdirSync(assets).filter(name => /^third-party-notices-.*\.txt$/.test(name)).sort();
+      writeFileSync(join(options.dir, 'THIRD_PARTY_NOTICES.txt'), notices.map(name => readFileSync(join(assets, name), 'utf8')).join('\n\n----------------------------------------\n\n'));
     },
   };
 }

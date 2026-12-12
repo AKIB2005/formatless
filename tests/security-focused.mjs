@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { chromium } from '@playwright/test'
 import { PDFDocument } from 'pdf-lib'
+import { PDFiumLibrary } from '@hyzyla/pdfium'
 import { createServer, preview } from 'vite'
 
 const production=process.env.FORMATLESS_PREVIEW==='1'
@@ -14,8 +15,9 @@ let browser
 try {
   browser=await chromium.launch({executablePath:process.env.LOCAL_CHROMIUM_PATH || (existsSync(edge)?edge:undefined)})
   const page=await browser.newPage();page.setDefaultTimeout(60000)
-  const external=[]
-  await page.context().route(/^https?:/,route=>{if(new URL(route.request().url()).origin===origin)return route.continue();external.push(route.request().url());return route.abort()})
+  const external=[];const consoleOutput=[]
+  page.on('console',message=>consoleOutput.push(message.text()))
+  await page.context().route(/^https?:/,route=>{const request=route.request();if(new URL(request.url()).origin===origin && ['GET','HEAD'].includes(request.method()) && !/synthetic-open|synthetic-owner|Synthetic%20security/i.test(request.url()))return route.continue();external.push(`${request.method()} ${request.url()}`);return route.abort()})
   const pdf=await PDFDocument.create();pdf.addPage([200,300]).drawText('Synthetic security test')
   await page.goto(origin);await page.getByRole('button',{name:'Protect',exact:true}).click()
   const input=page.getByLabel('PDF',{exact:true})
@@ -28,6 +30,12 @@ try {
   let [download]=await Promise.all([page.waitForEvent('download'),link.click()])
   const encrypted=await readFile(await download.path())
   await assert.rejects(PDFDocument.load(encrypted),/encrypted/i)
+  const independent=await PDFiumLibrary.init()
+  try {
+    await assert.rejects(independent.loadDocument(encrypted,'incorrect'),/password/i)
+    const verified=await independent.loadDocument(encrypted,'synthetic-open')
+    try {assert.equal(verified.getPageCount(),1);const verifiedPage=verified.getPage(0);try {assert.match(verifiedPage.getText(),/Synthetic security test/)} finally {verifiedPage.close()}} finally {verified.destroy()}
+  } finally {independent.destroy()}
   await input.setInputFiles({name:'protected.pdf',mimeType:'application/pdf',buffer:encrypted})
   await page.getByLabel('Action').selectOption('decrypt')
   await page.getByLabel('PDF password').fill('incorrect')
@@ -39,5 +47,6 @@ try {
   ;[download]=await Promise.all([page.waitForEvent('download'),link.click()])
   assert.equal((await PDFDocument.load(await readFile(await download.path()))).getPageCount(),1)
   assert.deepEqual(external,[])
+  assert.doesNotMatch(consoleOutput.join('\n'),/synthetic-open|synthetic-owner|Synthetic security test/)
   console.log('PASS: AES-256 protection, wrong-password rejection, password removal and offline processing.')
 } finally {await browser?.close();await (production ? new Promise(resolve=>{server.httpServer.close(resolve);server.httpServer.closeAllConnections()}) : server.close())}
