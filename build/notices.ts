@@ -34,6 +34,19 @@ export function bundledNotices(): Plugin {
           dir = dirname(dir);
         }
       }
+      const apache = readFileSync('node_modules/tesseract.js-core/LICENSE', 'utf8');
+      if ([...modules].some(id => id.includes('/tesseract.js/') || id.includes('\\tesseract.js\\'))) {
+        packages.set('tesseract.js-core and English data', [
+          'tesseract.js-core@6.1.2: Apache-2.0', apache,
+          '@tesseract.js-data/eng@1.0.0: npm metadata declares MIT; the published package does not include a license text. https://github.com/naptha/tessdata',
+        ].join('\n\n'));
+      }
+      if ([...modules].some(id => id.includes('qpdf-wasm'))) {
+        packages.set('qpdf-wasm and QPDF', [
+          '@neslinesli93/qpdf-wasm@0.3.1: npm metadata declares ISC; the published package does not include a license text. https://github.com/neslinesli93/qpdf-wasm',
+          'QPDF 12.2.0: Copyright (c) 2005-2021 Jay Berkenbilt; Copyright (c) 2022-2025 Jay Berkenbilt and Manfred Holger. Apache-2.0.', apache,
+        ].join('\n\n'));
+      }
       if (packages.size) this.emitFile({
         type: 'asset', name: 'third-party-notices.txt',
         source: [...packages.values()].sort().join('\n\n----------------------------------------\n\n'),

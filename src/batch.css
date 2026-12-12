@@ -1,0 +1,13 @@
+.batch-workspace {max-width:1000px;margin:auto;padding:54px 42px 80px}
+.batch-workspace h1 {font-size:clamp(36px,5vw,54px)}
+.batch-workspace p {color:var(--muted);font-size:13px;line-height:1.55}
+.batch-picker {display:inline-block;cursor:pointer;margin:20px 0}
+.batch-settings,.batch-actions {display:flex;gap:10px;align-items:end;flex-wrap:wrap;padding:16px 0;border-top:1px solid var(--line)}
+.batch-settings label {display:grid;gap:6px;color:var(--muted);font-size:12px}
+.batch-settings input,.batch-settings select,.batch-settings button,.batch-actions button:not(.primary-button),.batch-list button {padding:8px 10px;border:1px solid var(--control-border);background:var(--panel);color:var(--text);font:inherit;font-size:12px}
+.batch-settings button,.batch-actions button,.batch-list button {cursor:pointer}
+.batch-list {list-style:none;margin:14px 0;padding:0;border-top:1px solid var(--line)}
+.batch-list li {display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.batch-list li div {display:grid;gap:5px;min-width:0;flex:1}.batch-list strong {overflow-wrap:anywhere;font-size:13px}.batch-list span {color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.batch-list a,.batch-actions a {color:var(--lime);font-size:12px}
+@media(max-width:760px){.batch-workspace{padding:42px 22px}.batch-list li{flex-wrap:wrap}.batch-settings label{flex:1 1 140px}}

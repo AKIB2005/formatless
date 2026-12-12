@@ -1,7 +1,7 @@
 ﻿import { useEffect, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { convertLocal } from './local';
-import { accepted, compatible, extension, images } from './studio-routes';
+import { accepted, compatible, extension, images, selectEngine, workerSupported } from './studio-routes';
 import { Preview } from './studio-preview';
 import { ArrowRight, ArrowUp, Check, DocumentIcon, Folder, Mark, Shield, X } from './icons';
 
@@ -30,7 +30,8 @@ export function Studio({engine,onSettings}:{engine:Engine;onSettings:()=>void}) 
   const job = useRef<AbortController | null>(null);
   const first = selection || files[0];
   const routes = first ? compatible(first.name) : [];
-  const route = routes.find(r => r.output === output);
+  const selectedEngine = first ? selectEngine(first.name, output, workerSupported(), engine) : null;
+  const route = routes.find(r => r.output === output && r.engine === selectedEngine) || routes.find(r => r.output === output);
   const office = route?.engine === 'office';
   const nativeRoute = (engine.routes || []).find(r => r.output === output && r.inputs.some(i => i.toLowerCase().replace(/^\./,'') === extension(first?.name || '')));
   const multiImage = files.length > 0 && images.includes(extension(files[0].name));
@@ -63,6 +64,7 @@ export function Studio({engine,onSettings}:{engine:Engine;onSettings:()=>void}) 
     job.current = controller; setBusy(true); setError(''); setNotice(''); setResult(null);
     let token: string | undefined;
     try {
+      if (!selectedEngine) throw new Error(office ? engine.reason || 'This Office route is unavailable.' : 'This browser does not support the local conversion worker.');
       if (office) {
         if (!engine.available || !nativeRoute) throw new Error(engine.reason || 'This Office route is unavailable.');
         const picked = await invoke<Selection | null>('select_input',{route:nativeRoute.id});
@@ -108,8 +110,8 @@ export function Studio({engine,onSettings}:{engine:Engine;onSettings:()=>void}) 
         <div className="studio-fields"><label>Output format<select value={output} onChange={e=>configure(e.target.value)}>{routes.map(r=><option key={r.output} value={r.output}>{r.output.toUpperCase()}</option>)}</select></label>
         {!office && <label>Output filename<input required maxLength={160} value={name} onChange={e=>setName(e.target.value)} /></label>}
         {route?.fields.map(field=><label key={field.key}>{field.label}{field.options ? <select value={values[field.key] ?? field.initial} onChange={e=>setValues({...values,[field.key]:e.target.value})}>{field.options.map(s=><option key={s}>{s}</option>)}</select> : <input type={field.min !== undefined ? 'number' : 'text'} min={field.min} max={field.max} value={values[field.key] ?? field.initial} required={field.initial !== ''} onChange={e=>setValues({...values,[field.key]:e.target.value})}/>}</label>)}</div>
-        {route?.note && <p>{route.note}</p>}{office && <p>{engine.available && nativeRoute ? 'Confirm the source file and choose a destination in the desktop dialogs.' : engine.reason || 'Install LibreOffice and open Formatless desktop to check availability.'}</p>}
-        <button className="primary-button" disabled={office ? !engine.available || !nativeRoute : !name.trim() || /[<>:"/\\|?*]/.test(name)}>Convert to {output.toUpperCase()} <ArrowRight size={16}/></button>
+        {route?.note && <p>{route.note}</p>}{office && <p>{selectedEngine === 'office' ? 'Confirm the source file and choose a destination in the desktop dialogs.' : engine.reason || 'This Office route is unavailable.'}</p>}{!office && !selectedEngine && <p role="alert">This browser does not support the local conversion worker.</p>}
+        <button className="primary-button" disabled={!selectedEngine || (!office && (!name.trim() || /[<>:"/\\|?*]/.test(name)))}>Convert to {output.toUpperCase()} <ArrowRight size={16}/></button>
       </form>}
     </div>
     {error && <div className="message error-message" role="alert"><X size={16}/><span>{error}</span><button onClick={()=>setError('')}>Dismiss</button></div>}

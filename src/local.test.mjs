@@ -132,6 +132,22 @@ it('rejects corrupt, scanned and out-of-range PDF inputs', async () => {
   expect(errors[2]).toMatch(/invalid/i)
 })
 
+it('renders transparent PDF backgrounds white in JPEG output', async () => {
+  const pdf = await PDFDocument.create()
+  pdf.addPage([100, 100])
+  const pixel = await page.evaluate(async bytes => {
+    const input = new File([new Uint8Array(bytes)], 'blank.pdf')
+    const jpeg = await window.convertLocal([input], 'jpg', {dpi:72}, new AbortController().signal)
+    const bitmap = await createImageBitmap(jpeg)
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+    const context = canvas.getContext('2d')
+    context.drawImage(bitmap, 0, 0)
+    bitmap.close()
+    return [...context.getImageData(50, 50, 1, 1).data]
+  }, [...await pdf.save()])
+  expect(pixel.slice(0, 3).every(value => value > 245)).toBe(true)
+})
+
 it('preserves page geometry and wraps long text across multiple pages', async () => {
   const bytes = await page.evaluate(async () => {
     const file = new File([('A line of synthetic text. '.repeat(18)+'\n').repeat(100)], 'long.txt')

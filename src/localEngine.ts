@@ -68,6 +68,12 @@ async function fromPdf(file: File, output: string, settings: Settings) {
             const ctx = canvas.getContext('2d')
             if (!ctx) throw new Error('Canvas rendering unavailable')
             ctx.putImageData(new ImageData(new Uint8ClampedArray(data), width, height), 0, 0)
+            if (output === 'jpg') {
+              ctx.globalCompositeOperation = 'destination-over'
+              ctx.fillStyle = '#fff'
+              ctx.fillRect(0, 0, width, height)
+              ctx.globalCompositeOperation = 'source-over'
+            }
             const blob = await canvas.convertToBlob({ type: output === 'png' ? 'image/png' : 'image/jpeg',
               quality: numberSetting(settings, 'quality', 0.9, 0, 1) })
             if (first === last) return blob
@@ -178,12 +184,12 @@ async function toPdf(files: File[], settings: Settings) {
     }
     for (const paragraph of content.replace(/\r\n?/g, '\n').replaceAll('\t', '    ').split('\n')) {
       let current = ''
-      let used = 0
       for (const char of paragraph) {
-        const advance = glyphs.has(char.codePointAt(0)!) ? font.widthOfTextAtSize(char, fontSize) : ctx.measureText(char).width/2
-        if (used + advance > area) { await line(current); current = ''; used = 0 }
+        const candidate = current + char
+        const supported = Array.from(candidate).every(c => glyphs.has(c.codePointAt(0)!))
+        const width = supported ? font.widthOfTextAtSize(candidate, fontSize) : ctx.measureText(candidate).width/2
+        if (width > area && current) { await line(current); current = '' }
         current += char
-        used += advance
       }
       await line(current)
     }

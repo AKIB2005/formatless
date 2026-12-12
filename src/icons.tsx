@@ -1,5 +1,5 @@
-import type { SVGProps } from 'react';
-import logoSvg from '../public/formatless-logo.svg?raw';
+﻿import type { SVGProps } from 'react';
+import logoSvg from './formatless-logo.svg?raw';
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number };
 const icon = (body: React.ReactNode, props: IconProps) => (

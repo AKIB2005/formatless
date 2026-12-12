@@ -13,12 +13,20 @@ export const routes: Route[] = [
   ...['docx', 'txt', 'png', 'jpg'].map(output => ({
     inputs: ['pdf'], output, engine: 'worker' as const,
     fields: [pages, ...(['jpg','png'].includes(output) ? [number('dpi', 'Resolution (DPI)', 144, 72, 300)] : []), ...(output === 'jpg' ? [number('quality', 'JPEG quality (%)', 90, 10, 100)] : [])],
-    note: output === 'docx' ? 'Best-effort reconstruction of selectable text. Layout may change; scanned pages require OCR, which is not included.' : output === 'txt' ? 'Extracts selectable text. Scanned pages require OCR.' : 'Multiple pages are saved together as a ZIP.'
+    note: output === 'docx' ? 'Best-effort reconstruction of selectable text. Layout may change; use the OCR workspace for scanned pages.' : output === 'txt' ? 'Extracts selectable text. Use the OCR workspace for scanned pages.' : 'Multiple pages are saved together as a ZIP.'
   })),
   { inputs: images, output: 'pdf', engine: 'worker', fields: [paper, choice('orientation','Orientation',['Portrait','Landscape']),choice('placement','Image placement',['Fit','Fill']),margin] },
   { inputs: ['txt','html','htm'], output: 'pdf', engine: 'worker', fields: [paper, choice('orientation','Orientation',['Portrait','Landscape']), margin, choice('font','Font',['Helvetica','Times','Courier']), number('fontSize','Font size (pt)',12,8,36), choice('encoding','Text encoding',['utf-8','utf-16le','utf-16be','windows-1252'])], note: 'HTML is converted as plain text. Lines containing characters outside the built-in font are rendered as images and will not be selectable.' }
 ];
 export const accepted = [...new Set(routes.flatMap(route => route.inputs))];
 export const compatible = (name: string) => routes.filter(route => route.inputs.includes(extension(name)));
+export const workerSupported = () => typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof WebAssembly !== 'undefined';
+export function selectEngine(name: string, output: string, workerAvailable: boolean, office: {available:boolean; routes:{inputs:string[];output:string}[]}) {
+  const candidates = compatible(name).filter(route => route.output === output);
+  if (workerAvailable && candidates.some(route => route.engine === 'worker')) return 'worker';
+  if (office.available && candidates.some(route => route.engine === 'office') && office.routes.some(route =>
+    route.output === output && route.inputs.some(input => input.toLowerCase().replace(/^\./,'') === extension(name)))) return 'office';
+  return null;
+}
 
 
