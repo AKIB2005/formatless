@@ -1,79 +1,120 @@
-# formatless.
+<div align="center">
+  <img src="public/favicon.svg" width="80" alt="Formatless folded-ribbon logo">
+  <h1>formatless.</h1>
+  <p><strong>Your files. Your device. Your control.</strong></p>
+  <p>Convert documents, work with PDFs, and keep processing on your device.</p>
+  <p>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ddf875?labelColor=101214" alt="License: MIT"></a>
+    <img src="https://img.shields.io/badge/processing-on%20device-ddf875?labelColor=101214" alt="Processing: on device">
+    <img src="https://img.shields.io/badge/status-pre--release-ddf875?labelColor=101214" alt="Status: pre-release">
+  </p>
+  <p><a href="#conversion-support">Conversions</a> · <a href="#privacy-by-design">Privacy</a> · <a href="#get-started">Get started</a> · <a href="docs/ROADMAP.md">Roadmap</a></p>
+</div>
 
-<img src="public/favicon.svg" alt="Formatless folded-ribbon logo" width="80" />
+![Formatless conversion workspace in dark mode](docs/formatless-workspace.png)
 
-**Beyond file formats.** A local conversion studio for Windows. The browser workspace can also perform the worker-based conversions below without Tauri or LibreOffice.
+## A local workspace for everyday documents
 
-| Input | Output | Engine and fidelity |
-| --- | --- | --- |
-| PDF with selectable text | TXT, DOCX | Bundled PDFium extracts text. DOCX reconstructs paragraphs and page breaks, not columns, tables, images, styles or reading order. |
-| PDF | PNG, JPG | Local PDFium rasterization. One page produces an image; multiple pages produce a ZIP of numbered images. |
-| JPG, PNG, WebP, ordered image selection | PDF | Local PDF generation, one image per page. Raster content stays raster. |
-| TXT, HTML | PDF | Local typesetting. HTML is converted as text; external resources, scripts, CSS and linked images are not rendered. Lines containing characters outside the built-in font are rasterized and are not selectable. |
-| DOCX, DOC, XLSX, XLS, PPTX, PPT, ODT, ODS, ODP | PDF | **Unavailable.** Native Office conversion is disabled until offline isolation is verified; LibreOffice is optional. |
-| DOC | DOCX | **Unavailable.** The same native security guard applies. |
+Formatless is a pre-release document workspace for the browser and Windows desktop. Convert supported files, arrange PDF pages, and process batches without sending your documents to a conversion service.
 
-Availability in the running application takes precedence over this route matrix. The browser does not emulate Office conversion or invoke an online fallback. See the [privacy model](docs/PRIVACY.md) for the native boundary and limitations.
+- **Convert** PDFs, images, plain text, and HTML using local browser workers.
+- **Edit PDFs** by merging, splitting, reordering, rotating, cropping, and adding watermarks or page numbers.
+- **Run batches** with a sequential queue, cancellation, retry, and ZIP export.
+- **Explore experimental tools** for English OCR, PDF passwords, flattened redaction, and sanitization.
 
-## PDF Studio
+## Conversion support
 
-Open up to 16 PDFs (64 MiB and 250 pages total) to merge and arrange their pages. Select multiple pages, drag them or use move buttons, rotate, delete or extract; undo and redo restore page arrangements. Split the current arrangement into individual pages or comma-separated ranges. Cropping uses a visible page box and can be selected by pointer or numeric percentages, including on rotated and previously cropped pages. It does **not** remove hidden content and is not redaction.
+| Input | Output | Availability | What to expect |
+| --- | --- | --- | --- |
+| PDF with selectable text | TXT, DOCX | Available | DOCX is a best-effort text reconstruction; layout, tables, images, and styles are not preserved. |
+| PDF | PNG, JPG | Available | One page produces an image; multiple pages produce a ZIP. |
+| PNG, JPG, JPEG, WebP | PDF | Available | One image per page; multiple images can be ordered before conversion. |
+| TXT, HTML, HTM | PDF | Available | HTML becomes plain text; scripts, styles, and linked resources are not rendered. Some Unicode lines are rasterized and cannot be selected. |
+| DOC, DOCX, ODT, RTF, XLS, XLSX, ODS, PPT, PPTX, ODP | PDF | Unavailable | Office conversion is disabled until native isolation is verified. |
+| DOC | DOCX | Unavailable | The same native security restriction applies. |
 
-Optional text and PNG/JPEG watermarks and page numbers are applied on save. The built-in text font has limited character coverage, and watermark/number placement on rotated pages may differ. Page copying preserves page content where pdf-lib supports it, but can lose document-level bookmarks, forms, signatures and other structures; inspect important outputs. Digital signatures are invalidated by editing.
+**Available** means implemented and non-experimental in the current pre-release; no feature is yet designated as a stable release. **Experimental** tools are listed below; **unavailable** routes cannot be used. The [roadmap](docs/ROADMAP.md) tracks planned Office conversion research, improved Unicode support, and further validation.
 
-Lossless optimization rewrites a single original without recompressing images; lossy compression instead rasterizes pages at selectable resolution and JPEG quality, losing selectable text, links, annotations, forms and other interactive content. Raster compression can use the original or the arranged PDF, including watermarks and numbering. Results are offered only when smaller than the corresponding input. Comparison manually aligns pages side by side and highlights rendered pixel differences only for matching page dimensions; page rotation and cropping are included but watermarks and numbering are not. It is not a semantic comparison. Editing existing text is unavailable.
+### Experimental tools
 
-The metadata panel inspects document Info, catalog and page metadata, and indicators of embedded files, forms, annotations and catalog JavaScript. Basic removal deletes document Info and catalog XMP in a separate copy of one original; other hidden data can remain. The experimental flattened sanitization copy renders the current page arrangement into new images without copying source objects, but visible sensitive content remains, and selectable text and interactive features are lost. Inspection does not cover every possible hidden object. Reports contain file names and metadata.
+OCR recognizes English in images and scanned PDFs, producing text or a searchable, image-only PDF. Recognition and text placement are approximate. Password protection and removal use local QPDF processing; unlocking creates an unencrypted copy.
 
-Experimental redaction exports the current page arrangement as a new image-only PDF at 144 DPI and paints the marked rectangles black in the page pixels. Mark multiple regions across pages, preview them, and undo or redo marks. A changed crop or rotation invalidates marks on that page until the page edit or marks are undone. Original text and document structures are not copied. Select the complete sensitive areas with margins and inspect the output: anything outside the marks remains visible. All pages lose selectable text, links, annotations, forms and signatures. Watermarks and page numbers are not applied. Redaction needs broader security validation before production use.
+Redaction and flattened sanitization make new image-only PDFs. They remove selectable text and interactive features from every page. Redaction covers only the regions you mark; sanitization does not hide visible content. Inspect the output before sharing. These tools require broader security and interoperability review and have not received an independent security audit.
 
-## Local OCR and PDF passwords
+## Privacy by design
 
-The experimental OCR workspace recognizes English from PNG, JPEG, WebP or PDF inputs (32 MiB, at most 50 PDF pages). It can export text or an image-only PDF with an approximate invisible searchable text layer. Recognition may be inaccurate; unsupported characters can be omitted from the PDF text layer. Searchable output rasterizes all pages and does not preserve source links, forms or metadata. Recognition runs in local workers with bundled English data, progress and cancellation; no model is fetched from a CDN.
+Selected files are processed in local workers. Formatless has no remote conversion service, account system, or analytics. Downloads, browser extensions, the operating system, password managers, and synced folders remain outside the application's control.
 
-The experimental Protect workspace uses locally bundled QPDF to create AES-256 password-protected PDFs or remove encryption with a valid password. Unlocking creates a separate unencrypted copy that can be opened in PDF Studio; encrypted PDFs are not opened directly there. Keep the open and owner passwords safe. Rewriting may invalidate signatures, and the password tools need broader interoperability and security review before release.
-
-When the entire original PDF remains in order, page edits preserve its existing document catalog where pdf-lib supports it. Merging, extraction, splitting and reordering use page copies and may lose document-level structures. Any rewrite can invalidate signatures.
-
-## Batch conversion
-
-The Batch workspace processes up to 64 files and 64 MiB sequentially using the existing local routes. Each file has its own status, cancellation, retry and download, and the whole queue can be cancelled. A two-step pipeline is available when both routes support the intermediate format; multi-page image ZIPs cannot feed another step. Set a filename pattern with `{name}` and `{index}`, save one reusable local preset, and package successful outputs into a ZIP. Output retained in the queue is limited to 64 MiB. Only the preset settings are stored in browser local storage; files and results remain in memory until the queue is cleared or closed.
-
-The workspace is lazy-loaded; preview pages are rendered on demand in a local worker. It uses a 64 MiB output limit, sequential processing, and a two-minute job timeout. Closing the workspace terminates the worker and releases its in-memory documents.
-
-## Setup and launch
-
-From this repository in Windows PowerShell:
-
-```powershell
-npm.cmd ci
-npm.cmd run dev
+```mermaid
+flowchart LR
+    A["Choose files"] --> B["Browser or desktop workspace"]
+    B --> C["Local processing workers"]
+    C --> D["Save a new result"]
 ```
 
-Open the loopback address printed by Vite. For a production preview use `npm.cmd run build` followed by `npm.cmd run preview`. Conversion libraries and the PDF renderer's WebAssembly binary are served from the build itself. Installing dependencies initially requires network access or a populated package cache; converting does not require an internet service.
+**Browser.** The website and the tool assets you use must be loaded first. Processing then happens on your device; LibreOffice is not required. There is no service worker or guarantee that the site can be reopened offline.
 
-For desktop development install the MSVC **Desktop development with C++** workload, a Windows SDK, the stable Rust MSVC toolchain and WebView2. LibreOffice is optional and Office conversion remains disabled. From a fresh terminal run:
+**Desktop.** The Windows app uses Tauri and its webview for the same local worker-based tools. Office conversion remains disabled even if LibreOffice is installed. The desktop installer and offline desktop behavior have not yet been verified.
 
-```powershell
-npm.cmd run tauri:dev
-# Build the installer:
-npm.cmd run tauri:build
+Read the [privacy model](docs/PRIVACY.md) and [architecture](docs/ARCHITECTURE.md) for limits and implementation details.
+
+## Get started
+
+### Browser development
+
+With Node.js 22 or newer and npm installed:
+
+```bash
+npm ci
+npm run dev
 ```
 
-If a non-Microsoft `link.exe` (for example Git's) appears first on PATH, start the commands from the **x64 Native Tools Command Prompt for VS 2022**, or initialize the installed Build Tools environment with `VsDevCmd.bat -arch=x64 -host_arch=x64`. Verify `where link` lists the MSVC linker first.
+Open the local address printed by Vite. To build and preview the production site:
 
-To retry NSIS packaging without recompiling Rust, after a successful release build from the same current source and configuration, run `npm.cmd exec tauri bundle -- --bundles nsis` from the project root. Tauri may need to download its NSIS tooling on the first successful packaging attempt; the previous attempts timed out. This command packages the existing release executable and does not run the complete `tauri build` again. Verify and test the resulting unsigned installer before distribution.
+```bash
+npm run build
+npm run preview
+```
 
-Air-gapped builds require staging the npm cache, Cargo crates, toolchains and packaging tools in advance. A browser preview is not a Windows installer or a test of native process isolation.
+The build is written to `dist/`. Dependencies must be installed before building; selected documents are processed locally.
 
-## Static web hosting on Vercel
+### Windows desktop development
 
-Set the project root to `formatless`, framework preset to **Vite**, install command to `npm ci`, build command to `npm run build`, and output directory to `dist`. No server functions, environment variables or LibreOffice are required. Navigation uses URL fragments, so no SPA rewrite is needed. The included Vercel configuration sets a same-origin CSP and other security headers; verify the deployed response headers and WASM MIME types before release. Do not add a server-side upload endpoint.
+Install Rust with the MSVC toolchain, Visual Studio Build Tools with the **Desktop development with C++** workload, a Windows SDK, and WebView2. Then run:
 
-Processing is local after the application and the selected tool's lazy-loaded assets have arrived. The site has no service worker or supported offline-reopen guarantee: a network connection may be needed to load the website or a tool for the first time. User documents are not cached by the application. Browser extensions, the operating system, password managers and destination-folder sync are outside this guarantee.
+```bash
+npm run tauri:dev
+```
 
-## Distribution
+`npm run tauri:build` builds the desktop release. NSIS packaging previously timed out while downloading its tooling; no verified installer is available. A previously built release executable can be packaged without recompiling Rust using `npm exec tauri bundle -- --bundles nsis`, provided it matches the current source and configuration. Unsigned installers can trigger Windows reputation or signature warnings.
 
-Formatless is licensed under the [MIT License](LICENSE), copyright (c) 2026 Akib (AKIB2005). Third-party components retain their respective licenses and notices. The Vite build creates `dist/THIRD_PARTY_NOTICES.txt` from bundled module licenses and the checked-in [engine notices](THIRD_PARTY_ENGINE_NOTICES.txt), including PDFium, Tesseract, QPDF and the latter's linked libraries. The shipped English model matches the Apache-2.0 upstream model by SHA-256. Keep the notices with redistributed builds. Tauri has MIT/Apache-2.0 licensing; separately installed LibreOffice is not relicensed by this application. Review native/transitive notices before publishing an installer.
+### Deploy the static site to Vercel
 
-[Architecture](docs/ARCHITECTURE.md) · [Design](DESIGN.md) · [Roadmap](docs/ROADMAP.md)
+Set the project root to the repository root (the directory containing `package.json`), select the **Vite** framework preset, and use:
+
+| Setting | Value |
+| --- | --- |
+| Install command | `npm ci` |
+| Build command | `npm run build` |
+| Output directory | `dist` |
+
+The included [Vercel configuration](vercel.json) supplies security headers. No environment variables, server functions, or Office engine are required. Verify the deployed headers and WASM delivery before release. No public website or installer link is published here until its destination is verified.
+
+## Built with
+
+React and TypeScript power the interface; Vite builds the web app. PDFium renders and extracts PDF content, pdf-lib creates and edits PDFs, and fflate handles ZIPs. Experimental OCR uses Tesseract.js; experimental PDF password tools use QPDF WASM. The desktop shell uses Tauri and Rust.
+
+## Contributing
+
+Issues and pull requests are welcome. Keep changes focused, describe the behavior and limitations, and use **synthetic documents only** for fixtures and bug reports.
+
+```bash
+npm ci
+npm test
+```
+
+The browser-worker tests require a compatible local browser. See the [roadmap](docs/ROADMAP.md), [architecture](docs/ARCHITECTURE.md), and [release notes](RELEASE_NOTES.md) before proposing changes.
+
+## License
+
+Formatless is released under the [MIT License](LICENSE), copyright © 2026 Akib (AKIB2005). Third-party components retain their own licenses; see the [engine notices](THIRD_PARTY_ENGINE_NOTICES.txt). The production build also includes `THIRD_PARTY_NOTICES.txt`.
